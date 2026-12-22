@@ -3,11 +3,19 @@ var sidebar;
 var exporter;
 var animator;
 var pathManager;
+var fieldConstants;
 
 async function initialize() {
     await Settings.loadSettings();
 
     pathManager = new PathManager();
+    fieldConstants = new FieldWaypoints();
+
+    fieldConstants.addWaypoint(new Waypoint(0, 0, 0).withName("Origin"));
+    fieldConstants.addWaypoint(new Waypoint(0, 144, 0).withName("Blue Left"));
+    fieldConstants.addWaypoint(new Waypoint(144, 144, 0).withName("Blue Right"));
+    fieldConstants.addWaypoint(new Waypoint(144, 0, 0).withName("Red Right"));
+    fieldConstants.addWaypoint(new Waypoint(0, 0, 0).withName("Red Left"));
 
     pathManager.addPath();
 
@@ -15,6 +23,7 @@ async function initialize() {
     sidebar = new Sidebar(renderer, pathManager);
     exporter = new Export();
     animator = new Animator(renderer, pathManager);
+
 
     renderer.redrawEverything();
     sidebar.initializeSidebar();

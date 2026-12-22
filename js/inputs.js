@@ -29,12 +29,7 @@ function savePathsToHistory() {
 function undo() {
     // alert("undoing");
     if (pathHistory.length > 0) {
-        // alert("in effect");
-        // alert(pathHistory.length);
-        // alert(pathHistory[pathHistory.length - 1]);
         pathManager.setPathSnapshot(pathHistory.pop());
-        // pathManager.currentPath = pathManager.paths[pathManager.paths.length - 1];
-        // pathManager.currentIndex = pathManager.paths.length - 1;
         renderer.robotDistance = 0;
         sidebar.initializeSidebar();
         sidebar.addEventListenersToSidebarInputs();
@@ -67,7 +62,6 @@ window.electronAPI.onUndo(() => undo());
 // MARK: Right click
 
 window.electronAPI.onMenuOptionSelected((action) => {
-    alert("menu sel");
     console.log(`User clicked menu item with action: ${action}`)
     console.log(`Current right clicked path index: ${currentRightClickedPathIndex}`)
 
@@ -103,6 +97,9 @@ window.electronAPI.onMenuOptionSelected((action) => {
         animator.resetAnimation();
         updatePathButtons();
         renderer.redrawEverything();
+    }
+    else if (action === 'calculate-all-end-vels') {
+        
     }
 })
 
@@ -185,6 +182,7 @@ window.addEventListener('initialize', () => {
     sidebar.addEventListenersToSidebarInputs();
     updatePathButtons();
 });
+
 
 // MARK: Mouse Inputs
 document.addEventListener('mousemove', (event) => {
@@ -275,6 +273,22 @@ canvas.addEventListener('mouseup', (event) => {
     }
 });
 
+// MARK: Path filter
+
+document.getElementById("path-filter").addEventListener("input", (event) => {
+    const filterText = event.target.value.toLowerCase();
+    const pathButtons = document.querySelectorAll(".path-button-container");
+
+    pathManager.paths.forEach((path, index) => {
+        const pathButtonContainer = pathButtons[index];
+        if (path.name.toLowerCase().includes(filterText)) {
+            pathButtonContainer.style.display = "inline-block"; // Show the path button
+        } else {
+            pathButtonContainer.style.display = "none"; // Hide the path button
+        }
+    });
+});
+
 // MARK: Key Inputs
 document.addEventListener('keydown', (event) => {
     if (event.key === 'Delete' || event.key == 'Backspace') {
@@ -339,6 +353,7 @@ document.getElementById("add-waypoint").onclick = () => {
     sidebar.addEventListenersToSidebarInputs();
     renderer.redrawEverything();
 };
+
 
 // document.getElementById("add-path-break").onclick = () => {
 //     pathManager.currentPath.waypoints[pathManager.currentPath.waypoints.length - 1].isPathBreak = true;

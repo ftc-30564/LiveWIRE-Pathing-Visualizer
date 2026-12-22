@@ -28,7 +28,6 @@ class Path {
     }
 
     dup() {
-        //return structuredClone(this);
         return Path.createPath(this.name, this.selected, this.isVisible, this.waypoints, this.selectedWaypointIndex, this.totalAnimationTime);
     }
 
@@ -224,6 +223,11 @@ class PathManager {
         this.paths = [];
         this.currentPath = null;
         this.currentIndex = 0;
+        this.isShowingConstants = false;
+    }
+
+    setShowingConstants(isShowing) {
+        this.isShowingConstants = isShowing;
     }
 
     removePath(index) {
@@ -271,8 +275,6 @@ class PathManager {
 
         mirroredPath.selected = false;
         mirroredPath.isVisible = false;
-
-        mirroredPath.name = mirroredPath.name + "_mirrored";
 
         if (mirroredPath.name.slice(0, 5) == "blue_") {
             mirroredPath.name = "red_" + mirroredPath.name.slice(5);

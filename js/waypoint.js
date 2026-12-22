@@ -23,13 +23,17 @@ class Waypoint {
         this.dropdownEnabled = false;
         this.sidebarElement = null;
 
-        this.linked = false;
-        this.linkedWaypoint = null;
-
         // if it is the last waypoint in a path
         this.isPathBreak = false;
 
         this.distanceIntoPath = 0;
+
+        this.headingStrategy = "interpolation"; // or "tangent", "tracking", "supplier"
+        this.trackedPointX = null;
+        this.trackedPointY = null; 
+        // if this waypoint is linked to a field waypoint, this is the name of that field waypoint
+        // this will correspond to a waypoint in the FieldWaypoints class
+        this.fieldWaypointName = ""; 
     }
 
     static newWaypoint(name, x, y, theta, maxVelocity, maxAcceleration, maxDeceleration, endingVelocity, tolerance) {
@@ -56,54 +60,28 @@ class Waypoint {
     }
 
     withName(name) {
-        let ret = new Waypoint(this.x, this.y, this.theta);
-        ret.name = name;
-        return ret;
-    }
-
-    linkTo(other) {
-        this.linked = true;
-        this.linkedWaypoint = other;
-    }
-
-    unlink() {
-        this.linked = false;
-        this.linkedWaypoint = null;
+        this.name = name;
+        return this;
     }
 
     // returns the absolute position of the waypoint, taking into account if the waypoint is linked to anything
     getAbsoluteWaypoint() {
-        if (this.linked) {
-            return this.add(this.linkedWaypoint.getAbsoluteWaypoint());
-        }
         return this;
     }
 
     setAbsoluteX(x) {
-        if (this.linked) {
-            this.x = x - this.linkedWaypoint.getAbsoluteWaypoint().x;
-        }
-        else {
-            this.x = x;
-        }
+        this.x = x;
+        
     }
 
     setAbsoluteY(y) {
-        if (this.linked) {
-            this.y = y - this.linkedWaypoint.getAbsoluteWaypoint().y;
-        }
-        else {
-            this.y = y;
-        }
+        this.y = y;
+        
     }
 
     setAbsoluteTheta(theta) {
-        if (this.linked) {
-            this.theta = theta - this.linkedWaypoint.getAbsoluteWaypoint().theta;
-        }
-        else {
-            this.theta = theta;
-        }
+        this.theta = theta;
+        
     }
 
     static fromJson(obj) {
@@ -115,6 +93,10 @@ class Waypoint {
         ret.endingVelocity = obj.endingVelocity;
         ret.tolerance = obj.tolerance;
         ret.isPathBreak = obj.isPathBreak;
+        ret.fieldWaypointName = obj.fieldWaypointName;
+        ret.headingStrategy = obj.headingStrategy;
+        ret.trackedPointX = obj.trackedPointX;
+        ret.trackedPointY = obj.trackedPointY;
 
         return ret;
     }
@@ -172,6 +154,10 @@ class StrippedWaypoint {
 
         this.isPathBreak = waypoint.isPathBreak;
 
+        this.headingStrategy = waypoint.headingStrategy;
+        this.trackedPointX = +waypoint.trackedPointX;
+        this.trackedPointY = +waypoint.trackedPointY;
 
+        this.fieldWaypointName = waypoint.fieldWaypointName;
     }
 }

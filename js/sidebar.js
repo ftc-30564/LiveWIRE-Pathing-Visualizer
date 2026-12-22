@@ -21,6 +21,7 @@ class Sidebar {
             html = `
                     <div class="waypoint" id="waypoint-${i}">
                     <input type="text" class="waypoint-name" id="name-${i}" value="${path.waypoints[i].name}"></input>
+                    <p class="field-waypoint-name">${path.waypoints[i].fieldWaypointName}</p>
                     <div class="coordinates">
                         <label>X:</label>
                         <input type="number" class="waypoint-coordinate" id="x-${i}" value="${path.waypoints[i].x.toFixed(2)}">
@@ -34,6 +35,12 @@ class Sidebar {
                         <input type="number" class="waypoint-coordinate" id="theta-${i}" name="theta" value="${path.waypoints[i].theta.toFixed(2)}">
                         <label class="unit">deg</label>
 
+                        <select name="headingStrategy" id="headingStrategy-select-${i}">
+                            <option value="interpolation" ${path.waypoints[i].headingStrategy === "interpolation" ? "selected" : ""}>Interpolation</option>
+                            <option value="tangent" ${path.waypoints[i].headingStrategy === "tangent" ? "selected" : ""}>Tangent</option>
+                            <option value="tracking" ${path.waypoints[i].headingStrategy === "tracking" ? "selected" : ""}>Tracking</option>
+                            <option value="supplier" ${path.waypoints[i].headingStrategy === "supplier" ? "selected" : ""}>Supplier</option>
+                        </select>
                     </div>
                     <button onclick='document.getElementById("other-${i}").style.display = "block";'>More</button>
                     <div id="other-${i}" style="display: none;">`
@@ -148,7 +155,12 @@ class Sidebar {
                 path.updateWaypointChain();
                 this.renderer.redrawEverything();
             });
-
+            document.getElementById(`headingStrategy-select-${i}`).addEventListener("change", (event) => {
+                alert("changed");
+                alert(event.target.value);
+                path.waypoints[i].headingStrategy = event.target.value;
+                this.renderer.redrawEverything();
+            });
             if (i != path.waypoints.length-1) {
                 document.getElementById(`maxVelocity-${i}`).addEventListener("input", (event) => {
                     path.waypoints[i].maxVelocity = parseFloat(event.target.value);
