@@ -85,16 +85,6 @@ class Renderer {
             if (!path.isVisible) {
                 continue;
             }
-        // let pathBreaks = path.getDistancesOfPathBreaks();
-        // pathBreaks.unshift(0);
-        // alert(pathBreaks);
-        // let currentRobotPathBreakIndex = 0;
-        // for (let i = 0; i < pathBreaks.length-1; i++) {
-        //     if ((this.robotDistance >= pathBreaks[i]) && (this.robotDistance < pathBreaks[i+1])) {
-        //         currentRobotPathBreakIndex = i;
-        //         break;
-        //     }
-        // }
 
             for (let i = 0; i < path.waypoints.length; i++) {
                 let waypoint = path.waypoints[i];
@@ -102,27 +92,19 @@ class Renderer {
                 let y = Renderer.convertYInchesToPixels(waypoint.getAbsoluteWaypoint().y);
                 let theta = waypoint.getAbsoluteWaypoint().theta;
 
-                if (path.selected) {
+                if (path.selected || path.isFieldConstantsPath) {
                     this.drawArrow(x, y, ((theta) * Math.PI) / 180, 18);
                 }
                 
 
-                if (i != path.waypoints.length-1) {
+                if (i != path.waypoints.length-1 && (!path.isFieldConstantsPath)) {
                     ctx.lineWidth = 3;
-                    // if ((path.waypoints[i].distanceIntoPath >= pathBreaks[currentRobotPathBreakIndex] &&
-                    //     path.waypoints[i].distanceIntoPath <= pathBreaks[currentRobotPathBreakIndex + 1]) &&
-                    //     (path.waypoints[i+1].distanceIntoPath >= pathBreaks[currentRobotPathBreakIndex] &&
-                    //     path.waypoints[i+1].distanceIntoPath <= pathBreaks[currentRobotPathBreakIndex + 1])) {
-                    //     ctx.strokeStyle = "rgb(71, 182, 255)";
-                    // }
-                    // else {
                     if (path.selected) {
                         ctx.strokeStyle = "rgba(255, 255, 255, 1.0)";
                     }
                     else {
                         ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
                     }
-                    // }
                     ctx.lineCap = "butt";
                     ctx.beginPath();
                     ctx.moveTo(Renderer.convertXInchesToPixels(path.waypoints[i].getAbsoluteWaypoint().x), Renderer.convertYInchesToPixels(path.waypoints[i].getAbsoluteWaypoint().y));
@@ -154,7 +136,7 @@ class Renderer {
         this.drawImage();
         this.drawWaypoints();
         for (let x = 0; x < this.pathManager.paths.length; x++) {
-            if (this.pathManager.paths[x].selected) {
+            if (this.pathManager.paths[x].selected && (!this.pathManager.paths[x].isFieldConstantsPath)) {
                 this.robot.drawOntoPath(this.robotDistance, this.pathManager.paths[x].waypoints);
                 break;
             }

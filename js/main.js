@@ -9,15 +9,17 @@ async function initialize() {
     await Settings.loadSettings();
 
     pathManager = new PathManager();
-    fieldConstants = new FieldWaypoints();
-
-    fieldConstants.addWaypoint(new Waypoint(0, 0, 0).withName("Origin"));
-    fieldConstants.addWaypoint(new Waypoint(0, 144, 0).withName("Blue Left"));
-    fieldConstants.addWaypoint(new Waypoint(144, 144, 0).withName("Blue Right"));
-    fieldConstants.addWaypoint(new Waypoint(144, 0, 0).withName("Red Right"));
-    fieldConstants.addWaypoint(new Waypoint(0, 0, 0).withName("Red Left"));
-
     pathManager.addPath();
+    pathManager.addPathWithName("Field Constants");
+    pathManager.paths[pathManager.paths.length - 1].isFieldConstantsPath = true;
+    pathManager.setNewPath(0);
+
+    pathManager.paths[pathManager.paths.length - 1].waypoints = [];
+
+    pathManager.paths[pathManager.paths.length - 1].addWaypoint(new Waypoint(0, 0, 0).withName("Origin"));
+    pathManager.paths[pathManager.paths.length - 1].addWaypoint(new Waypoint(0, 144, 0).withName("Field Corner 4"));
+    pathManager.paths[pathManager.paths.length - 1].addWaypoint(new Waypoint(144, 144, 0).withName("Field Corner 2"));
+    pathManager.paths[pathManager.paths.length - 1].addWaypoint(new Waypoint(144, 0, 0).withName("Field Corner 1"));
 
     renderer = new Renderer(pathManager);
     sidebar = new Sidebar(renderer, pathManager);

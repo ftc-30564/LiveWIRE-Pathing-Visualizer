@@ -183,6 +183,24 @@ window.addEventListener('initialize', () => {
     updatePathButtons();
 });
 
+// MARK: Adding Constant
+document.getElementById("add-constant").addEventListener("change", (event) => {
+    const selectedConstantName = event.target.value;
+    const fieldConstantsPath = pathManager.getFieldConstantsPath();
+
+    if (fieldConstantsPath) {
+        const constantWaypoint = fieldConstantsPath.waypoints.find(wp => wp.name == selectedConstantName);
+        if (constantWaypoint) {
+            savePathsToHistory();
+            pathManager.currentPath.addWaypoint(constantWaypoint);
+            sidebar.initializeSidebar();
+            sidebar.addEventListenersToSidebarInputs();
+            sidebar.updateSidebar();
+            renderer.redrawEverything();
+        }
+    }
+});
+
 
 // MARK: Mouse Inputs
 document.addEventListener('mousemove', (event) => {
@@ -432,6 +450,8 @@ loadFromRobotButton.addEventListener('click', async () => {
             if (currPath >= response.paths.length) {
                 alert("we dn");
                 setNewPath(0);
+
+                pathManager.linkEachWaypointToFieldWaypoint();
             }
         });
     }
@@ -452,14 +472,12 @@ uploadButton.addEventListener('click', async () => {
             try {
                 pathManager.currentPath.waypoints = [];
 
-                // alert(jsonData.waypoints[0].x);
-
-
                 jsonData.waypoints.forEach(element => {
 
                     pathManager.currentPath.addWaypoint(Waypoint.fromJson(element));
                 });
                 pathManager.currentPath.name = jsonData.name;
+                pathManager.linkEachWaypointToFieldWaypoint();
                 updatePathButtons();
                 sidebar.initializeSidebar();
                 sidebar.addEventListenersToSidebarInputs();
@@ -471,7 +489,6 @@ uploadButton.addEventListener('click', async () => {
                 alert("Unable to load, there might be an error of some sorts");
                 alert(error);
             }
-        // Do something with your data here (e.g., update the DOM)
         } 
     } 
     catch (error) {

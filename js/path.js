@@ -24,7 +24,12 @@ class Path {
         this.waypoints = [new Waypoint(50, 50, 0).withName("way0"), new Waypoint(75, 75, 45).withName("way1")];
         this.selectedWaypointIndex = null;
         this.totalAnimationTime = 0;
+        this.isFieldConstantsPath = false;
         this.updateWaypointChain();
+    }
+
+    setFieldConstantsPath(isFieldConstantsPath) {
+        this.isFieldConstantsPath = isFieldConstantsPath;
     }
 
     dup() {
@@ -42,6 +47,10 @@ class Path {
     addWaypoint(waypoint) {
         this.waypoints.push(waypoint);
         this.updateWaypointChain();
+
+        if (this.isFieldConstantsPath) {
+            waypoint.fieldWaypointName = waypoint.name;
+        }
     }
 
     removeWaypoint(index) {
@@ -223,11 +232,39 @@ class PathManager {
         this.paths = [];
         this.currentPath = null;
         this.currentIndex = 0;
-        this.isShowingConstants = false;
     }
 
-    setShowingConstants(isShowing) {
-        this.isShowingConstants = isShowing;
+    getFieldConstantsPath() {
+        for (let x = 0; x < this.paths.length; x++) {
+            if (this.paths[x].isFieldConstantsPath) {
+                return this.paths[x];
+            }
+        }
+        return null;
+    }
+
+    linkEachWaypointToFieldWaypoint() {
+        let fieldConstantsPath = this.getFieldConstantsPath();
+
+        if (fieldConstantsPath == null) {
+            alert("No field constants path found.");
+            return;
+        }
+        for (let x = 0; x < this.paths.length; x++) {
+            if (this.paths[x].isFieldConstantsPath) {
+                continue;
+            }
+
+            for (let y = 0; y < this.paths[x].waypoints.length; y++) {
+                let waypoint = this.paths[x].waypoints[y];
+                if (waypoint.fieldWaypointName != "") {
+                    let fieldWaypoint = fieldConstantsPath.waypoints.find(wp => wp.name === waypoint.fieldWaypointName);
+                    if (fieldWaypoint) {
+                        this.paths[x].waypoints[y] = fieldWaypoint;
+                    }
+                }
+            }
+        }
     }
 
     removePath(index) {
@@ -296,7 +333,12 @@ class PathManager {
     }
 
     addPath() {
-        this.paths.push(new Path("Path" + (this.paths.length + 1)));
+        this.paths.push(new Path("Path" + (this.paths.length)));
+        this.setNewPath(this.paths.length - 1);
+    }
+
+    addPathWithName(name) {
+        this.paths.push(new Path(name));
         this.setNewPath(this.paths.length - 1);
     }
     

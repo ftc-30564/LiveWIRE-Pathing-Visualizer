@@ -103,7 +103,22 @@ class Sidebar {
         for (let i = 0; i < path.waypoints.length; i++) {
             path.waypoints[i].setSidebarElement(document.getElementById(`waypoint-${i}`));
 
-            document.getElementById("name-" + i).onchange = () => (path.waypoints[i].name = document.getElementById("name-" + i).value);
+            document.getElementById("name-" + i).onchange = () => {
+                path.waypoints[i].name = document.getElementById("name-" + i).value;
+                if (path.isFieldConstantsPath) {
+                    path.waypoints[i].fieldWaypointName = document.getElementById("name-" + i).value;
+                }
+            };
+        }
+
+        document.getElementById("add-constant").innerHTML = "<option value=\"\">Add Constant</option>";
+
+        for (let i = 0; i < this.pathManager.getFieldConstantsPath().waypoints.length; i++) {
+            let option = document.createElement("option");
+            
+            option.value = this.pathManager.getFieldConstantsPath().waypoints[i].name;
+            option.innerHTML = this.pathManager.getFieldConstantsPath().waypoints[i].name;
+            document.getElementById("add-constant").appendChild(option);
         }
     }
 

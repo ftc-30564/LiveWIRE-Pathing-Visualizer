@@ -47,6 +47,11 @@ class Waypoint {
         return wp;
     }
 
+    withName(name) {
+        this.name = name;
+        return this;
+    }
+
     copy() {
         let ret = new Waypoint(this.x, this.y, this.theta);
         ret.name = this.name;
