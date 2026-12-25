@@ -104,9 +104,24 @@ class Sidebar {
             path.waypoints[i].setSidebarElement(document.getElementById(`waypoint-${i}`));
 
             document.getElementById("name-" + i).onchange = () => {
-                path.waypoints[i].name = document.getElementById("name-" + i).value;
                 if (path.isFieldConstantsPath) {
+                    path.waypoints[i].name = document.getElementById("name-" + i).value;
                     path.waypoints[i].fieldWaypointName = document.getElementById("name-" + i).value;
+                    this.initializeSidebar();
+                }
+                else {
+                    let fieldWaypoint = this.pathManager.getFieldConstantsPath().waypoints.find(wp => wp.name === document.getElementById("name-" + i).value);
+                    if (fieldWaypoint) {
+                        path.waypoints[i] = fieldWaypoint;
+                        this.initializeSidebar();
+                    }
+                    else {
+                        if (path.waypoints[i].fieldWaypointName != "") {
+                            path.waypoints[i] = path.waypoints[i].copy();
+                        }
+                        path.waypoints[i].name = document.getElementById("name-" + i).value;
+                        this.initializeSidebar();
+                    }
                 }
             };
         }

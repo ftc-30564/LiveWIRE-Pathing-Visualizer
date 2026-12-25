@@ -333,13 +333,18 @@ class PathManager {
     }
 
     addPath() {
-        this.paths.push(new Path("Path" + (this.paths.length)));
-        this.setNewPath(this.paths.length - 1);
+        this.paths.splice(Math.max(0, this.paths.length-2), 0, new Path("Path" + (this.paths.length)));
+        this.setNewPath(Math.max(0, this.paths.length - 2));
     }
 
+    addFieldConstantsPath(path) {
+        this.paths.push(path);
+    }
+
+
     addPathWithName(name) {
-        this.paths.push(new Path(name));
-        this.setNewPath(this.paths.length - 1);
+        this.paths.splice(Math.max(0, this.paths.length-2), 0, new Path(name));
+        this.setNewPath(Math.max(0, this.paths.length - 2));
     }
     
     addPathFromJson(obj) {
@@ -354,6 +359,18 @@ class PathManager {
 
         this.paths.push(newPath);
     }
+
+    setFieldConstantsPath(path) {
+        for (let x = 0; x < this.paths.length; x++) {
+            if (this.paths[x].isFieldConstantsPath) {
+                path.isFieldConstantsPath = true;
+                this.paths[x] = path;
+                return;
+            }
+        }
+        console.error("No field constants path found to set.");
+    }
+
 
     setNewPath(index) {
         if (index < 0 || index >= this.paths.length) {

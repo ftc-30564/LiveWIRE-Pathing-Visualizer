@@ -9,8 +9,8 @@ async function initialize() {
     await Settings.loadSettings();
 
     pathManager = new PathManager();
-    pathManager.addPath();
     pathManager.addPathWithName("Field Constants");
+    pathManager.addPath();
     pathManager.paths[pathManager.paths.length - 1].isFieldConstantsPath = true;
     pathManager.setNewPath(0);
 
