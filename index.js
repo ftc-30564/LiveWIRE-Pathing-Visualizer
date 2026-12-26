@@ -132,7 +132,8 @@ ipcMain.on('show-context-menu', (event) => {
   const template = [
     { label: 'Delete Path', click: () => { event.sender.send('menu-action', 'delete-path') } },
     { label: 'Duplicate Path', click: () => { event.sender.send('menu-action', 'duplicate-path') } },
-    { label: 'Duplicate And Mirror Path', click: () => { event.sender.send('menu-action', 'duplicate-and-mirror-path') } }
+    { label: 'Duplicate And Mirror Path', click: () => { event.sender.send('menu-action', 'duplicate-and-mirror-path') } },
+    { label: 'Calculate All Ending Velocities', click: () => { event.sender.send('menu-action', 'calculate-all-end-vels') } },
   ]
   const menu = Menu.buildFromTemplate(template)
   menu.popup()

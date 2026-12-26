@@ -25,6 +25,7 @@ class Path {
         this.selectedWaypointIndex = null;
         this.totalAnimationTime = 0;
         this.isFieldConstantsPath = false;
+        this.changesMadeSinceLastPush = false;
         this.updateWaypointChain();
     }
 
@@ -37,6 +38,8 @@ class Path {
     }
 
     mirrorWaypoint(index) {
+        
+
         let waypoint = this.waypoints[index];
         waypoint.x = 144 - waypoint.x
         waypoint.y = 144 - waypoint.y;
@@ -59,6 +62,7 @@ class Path {
     }
 
     removeSelectedWaypoint() {
+
         if (this.selectedWaypointIndex != null) {
             this.removeWaypoint(this.selectedWaypointIndex);
         }
@@ -117,6 +121,12 @@ class Path {
         return ret;
     }
 
+    updateAllWaypointEndingVelocities() {
+        for (let x = 0; x < this.waypoints.length; x ++) {
+            this.updateWaypointEndingVelocity(x);
+        }
+    }
+
     updateWaypointEndingVelocity(index) {
         if (index == 0 || index == this.waypoints.length-1 || this.waypoints[index].isPathBreak) {
             this.waypoints[index].endingVelocity = 0;
@@ -124,7 +134,7 @@ class Path {
         }
 
         let angleDifference = this.waypoints[index].getAbsoluteWaypoint().angleWithRadians(this.waypoints[index+1].getAbsoluteWaypoint()) - this.waypoints[index-1].getAbsoluteWaypoint().angleWithRadians(this.waypoints[index].getAbsoluteWaypoint());
-        this.waypoints[index].endingVelocity = Math.min((Math.abs(Math.cos(angleDifference / 2)) * Settings.getSlowdownDefault()) * this.waypoints[index].maxVelocity, this.waypoints[index].maxVelocity);
+        this.waypoints[index].endingVelocity = Math.min((Math.abs(Math.cos(angleDifference / 2)) * Settings.getSlowdownDefault()) * this.waypoints[index-1].maxVelocity, this.waypoints[index].maxVelocity);
     }
 
     // any time a new waypoint is created, or waypoints are moved, this should be called.
@@ -153,9 +163,7 @@ class Path {
             let timeToDecelerate = (waypoint.maxPossibleVelocity - this.waypoints[x+1].endingVelocity) / decel;
             
             waypoint.distanceToDecelerate = (waypoint.maxPossibleVelocity * timeToDecelerate) - (1/2)*decel*Math.pow(timeToDecelerate, 2);
-
             waypoint.distanceToCruise = waypoint.distanceFrom(this.waypoints[x+1]) - (waypoint.distanceToAccelerate + waypoint.distanceToDecelerate);
-
             waypoint.timeAtCruiseEnd = waypoint.timeAtAccelerationEnd + (waypoint.distanceToCruise / waypoint.maxPossibleVelocity);
             waypoint.timeAtDecelerationEnd = waypoint.timeAtCruiseEnd + timeToDecelerate;
 
@@ -189,10 +197,10 @@ class Path {
             }
             let timeIntoPath = time - previousSegmentTimes;
 
-            // if it's past the end of the path
-            // if (timeIntoPath > this.waypoints[x].timeAtDecelerationEnd) {
-            //     return this.waypoints[x].distanceIntoPath;
-            // }
+            if ((timeIntoPath < 0) || (timeIntoPath > this.waypoints[x].timeAtDecelerationEnd)) {
+                alert("Time is invalid, either it is greater than the total time of the path, or less than 0. Time is " + time + ", previous segment times is " + previousSegmentTimes + ", waypoint time at deceleration end is " + this.waypoints[x].timeAtDecelerationEnd);
+                return 0;
+            }
 
             if (timeIntoPath < this.waypoints[x].timeAtAccelerationEnd) {
                 //debug.innerText = "acceleratin";
@@ -235,6 +243,11 @@ class PathManager {
         this.paths = [];
         this.currentPath = null;
         this.currentIndex = 0;
+        this.pathNameFilter = "";
+    }
+
+    getChangedPaths() {
+        return this.paths.filter(path => path.changesMadeSinceLastPush);
     }
 
     getFieldConstantsPath() {
@@ -338,6 +351,8 @@ class PathManager {
     addPath() {
         this.paths.splice(Math.max(0, this.paths.length-2), 0, new Path("Path" + (this.paths.length)));
         this.setNewPath(Math.max(0, this.paths.length - 2));
+
+        return this.paths[Math.max(0, this.paths.length - 2)];
     }
 
     addFieldConstantsPath(path) {

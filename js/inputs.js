@@ -99,13 +99,31 @@ window.electronAPI.onMenuOptionSelected((action) => {
         renderer.redrawEverything();
     }
     else if (action === 'calculate-all-end-vels') {
-        
+        savePathsToHistory();
+        pathManager.paths[currentRightClickedPathIndex].updateAllWaypointEndingVelocities();
+        sidebar.initializeSidebar();
+        sidebar.addEventListenersToSidebarInputs();
+        sidebar.updateSidebar();
+        animator.resetAnimation();
+        updatePathButtons();
+        renderer.redrawEverything();
     }
 })
 
+function setPathAsChangesMade(path) {
+    if (!path.changesMadeSinceLastPush) {
+        path.changesMadeSinceLastPush = true;
+        updatePathButtons();
+    }
+}
+
 function updatePathButtons() {
     document.getElementById("paths").innerHTML = '';
+
     for (let i = 0; i < pathManager.paths.length; i++) {
+        if (pathManager.pathNameFilter && !pathManager.paths[i].name.toLowerCase().includes(pathManager.pathNameFilter)) {
+            continue;
+        }
         let pathDiv = document.createElement("div");
         pathDiv.className = "path-button-container" + (pathManager.paths[i].selected ? " selected" : "");
 
@@ -116,7 +134,7 @@ function updatePathButtons() {
         let pathButton = document.createElement("button");
         pathButton.className = "path-name" + (pathManager.paths[i].selected ? " selected" : "");
         pathButton.id = `path-button-${i}`;
-        pathButton.innerText = pathManager.paths[i].name;
+        pathButton.innerText = pathManager.paths[i].changesMadeSinceLastPush ? `* ${pathManager.paths[i].name}` : pathManager.paths[i].name;
         pathButton.onclick = () => setNewPath(i);
 
         //const specialZone = document.getElementById('my-right-click-zone')
@@ -149,7 +167,11 @@ function updatePathButtons() {
     addPathButton.innerText = "+";
     addPathButton.onclick = () => {
         savePathsToHistory();
-        pathManager.addPath();
+
+        let pathToAdd = pathManager.addPath();
+
+        setPathAsChangesMade(pathToAdd);
+        
         sidebar.initializeSidebar();
         sidebar.addEventListenersToSidebarInputs();
         sidebar.updateSidebar();
@@ -164,6 +186,7 @@ function updatePathButtons() {
     document.getElementById("path-input").value = pathManager.currentPath.name;
     document.getElementById("path-input").onchange = () => {
         pathManager.currentPath.name = document.getElementById("path-input").value;
+        setPathAsChangesMade(pathManager.currentPath);
         updatePathButtons();
     }
 }
@@ -193,6 +216,7 @@ document.getElementById("add-constant").addEventListener("change", (event) => {
         if (constantWaypoint) {
             savePathsToHistory();
             pathManager.currentPath.addWaypoint(constantWaypoint);
+            setPathAsChangesMade(pathManager.currentPath);
             sidebar.initializeSidebar();
             sidebar.addEventListenersToSidebarInputs();
             sidebar.updateSidebar();
@@ -222,6 +246,7 @@ document.addEventListener('mousemove', (event) => {
     // if it's dragging a waypoint
     if (state === "dragging" && pathManager.currentPath.selectedWaypointIndex != null) {
         pathManager.currentPath.moveWaypoint(pathManager.currentPath.selectedWaypointIndex, mouseX, mouseY);
+        setPathAsChangesMade(pathManager.currentPath);
         renderer.redrawEverything();
         sidebar.updateSidebar();
         animator.resetAnimation();
@@ -263,6 +288,7 @@ canvas.addEventListener('mousedown', (event) => {
                 savePathsToHistory();
                 // create a new waypoint
                 pathManager.currentPath.addWaypoint(new Waypoint(mouseX, mouseY, pathManager.currentPath.waypoints[pathManager.currentPath.waypoints.length - 1].theta).withName(`way${pathManager.currentPath.waypoints.length}`));
+                setPathAsChangesMade(pathManager.currentPath);
                 sidebar.initializeSidebar();
                 sidebar.addEventListenersToSidebarInputs();
             }
@@ -295,16 +321,9 @@ canvas.addEventListener('mouseup', (event) => {
 
 document.getElementById("path-filter").addEventListener("input", (event) => {
     const filterText = event.target.value.toLowerCase();
-    const pathButtons = document.querySelectorAll(".path-button-container");
+    pathManager.pathNameFilter = filterText;
 
-    pathManager.paths.forEach((path, index) => {
-        const pathButtonContainer = pathButtons[index];
-        if (path.name.toLowerCase().includes(filterText)) {
-            pathButtonContainer.style.display = "inline-block"; // Show the path button
-        } else {
-            pathButtonContainer.style.display = "none"; // Hide the path button
-        }
-    });
+    updatePathButtons();
 });
 
 // MARK: Key Inputs
@@ -317,6 +336,7 @@ document.addEventListener('keydown', (event) => {
             savePathsToHistory();
             // remove the selected waypoint
             pathManager.currentPath.removeSelectedWaypoint();
+            setPathAsChangesMade(pathManager.currentPath);
             pathManager.currentPath.selectWaypoint(pathManager.currentPath.waypoints.length - 1);
             state = "selected";
             sidebar.initializeSidebar();
@@ -367,6 +387,7 @@ document.addEventListener('keyup', (event) => {
 document.getElementById("add-waypoint").onclick = () => {
     savePathsToHistory();
     pathManager.currentPath.addWaypoint(new Waypoint(50, 50, pathManager.currentPath.waypoints[pathManager.currentPath.waypoints.length - 1].theta).withName(`way${pathManager.currentPath.waypoints.length}`));
+    setPathAsChangesMade(pathManager.currentPath);
     sidebar.initializeSidebar();
     sidebar.addEventListenersToSidebarInputs();
     renderer.redrawEverything();
@@ -546,8 +567,29 @@ const pushToRobotButton = document.getElementById('push-robot-btn');
 
 pushToRobotButton.addEventListener('click', async () => {
     const response = await window.electronAPI.sendPathToRobot(pathManager.currentPath.name, exporter.exportJson(pathManager.currentPath));
+    pathManager.currentPath.changesMadeSinceLastPush = false;
+    updatePathButtons();
 
     alert(response.message);
+});
+
+const pushAllChangedButton = document.getElementById('push-changed-btn');
+
+pushAllChangedButton.addEventListener('click', async () => {
+    const changedPaths = pathManager.getChangedPaths();
+    for (const path of changedPaths) {
+        const response = await window.electronAPI.sendPathToRobot(path.name, exporter.exportJson(path));
+        if (!response.success) {
+            alert(`Failed to push path ${path.name}: ${response.message}`);
+            updatePathButtons();
+            return;
+        }
+        else {
+            path.changesMadeSinceLastPush = false;
+        }
+    }
+    updatePathButtons();
+    alert("All changed paths pushed successfully!");
 });
 
 // MARK: Timeline

@@ -42,7 +42,7 @@ class Sidebar {
                             <option value="supplier" ${path.waypoints[i].headingStrategy === "supplier" ? "selected" : ""}>Supplier</option>
                         </select>
                     </div>
-                    <button onclick='document.getElementById("other-${i}").style.display = "block";'>More</button>
+                    <button onclick='document.getElementById("other-${i}").style.display = "block";'>+</button>
                     <div id="other-${i}" style="display: none;">`
 
                     // don't show max velocity for last waypoint, since it is always 0
@@ -92,7 +92,7 @@ class Sidebar {
                         </div>`;
                     }
                     html += `
-                    <button onclick='document.getElementById("other-${i}").style.display = "none";'>Hide</button>
+                    <button onclick='document.getElementById("other-${i}").style.display = "none";'>-</button>
                     </div>
                     </div>`
 
