@@ -140,23 +140,23 @@ class Path {
         for (let x = 0; x < this.waypoints.length-1; x++) {
             let waypoint = this.waypoints[x].getAbsoluteWaypoint();
 
-            // alert("Waypoint " + x);
+            let accel = +waypoint.maxAcceleration;
+            let decel = +this.waypoints[x+1].maxDeceleration;
 
-            // TODO: compute max possible velocity, since accel/decel constraints might mean the robot never reaches max velocity
-
+            waypoint.maxPossibleVelocity = Math.min(waypoint.maxVelocity, 
+                Math.sqrt(((2 * accel * decel * waypoint.distanceFrom(this.waypoints[x+1])) + (decel * Math.pow(waypoint.endingVelocity, 2)) + (accel * Math.pow(this.waypoints[x+1].endingVelocity, 2))) / (accel + decel)));
             
-            waypoint.timeAtAccelerationEnd = (waypoint.maxVelocity - waypoint.endingVelocity) / waypoint.maxAcceleration;
+            waypoint.timeAtAccelerationEnd = (waypoint.maxPossibleVelocity - waypoint.endingVelocity) / accel;
             // d = vi*t + (1/2)at^2
-            waypoint.distanceToAccelerate = (waypoint.endingVelocity * waypoint.timeAtAccelerationEnd) + (1/2)*waypoint.maxAcceleration*Math.pow(waypoint.timeAtAccelerationEnd, 2);// correct
+            waypoint.distanceToAccelerate = (waypoint.endingVelocity * waypoint.timeAtAccelerationEnd) + (1/2)*accel*Math.pow(waypoint.timeAtAccelerationEnd, 2);
 
-            let timeToDecelerate = (waypoint.maxVelocity - this.waypoints[x+1].endingVelocity) / waypoint.maxDeceleration;
+            let timeToDecelerate = (waypoint.maxPossibleVelocity - this.waypoints[x+1].endingVelocity) / decel;
             
-            // d = vi*t - (1/2)at^2
-            waypoint.distanceToDecelerate = (waypoint.maxVelocity * timeToDecelerate) - (1/2)*waypoint.maxDeceleration*Math.pow(timeToDecelerate, 2);// correct
+            waypoint.distanceToDecelerate = (waypoint.maxPossibleVelocity * timeToDecelerate) - (1/2)*decel*Math.pow(timeToDecelerate, 2);
 
             waypoint.distanceToCruise = waypoint.distanceFrom(this.waypoints[x+1]) - (waypoint.distanceToAccelerate + waypoint.distanceToDecelerate);
 
-            waypoint.timeAtCruiseEnd = waypoint.timeAtAccelerationEnd + (waypoint.distanceToCruise / waypoint.maxVelocity);
+            waypoint.timeAtCruiseEnd = waypoint.timeAtAccelerationEnd + (waypoint.distanceToCruise / waypoint.maxPossibleVelocity);
             waypoint.timeAtDecelerationEnd = waypoint.timeAtCruiseEnd + timeToDecelerate;
 
             this.totalAnimationTime += waypoint.timeAtDecelerationEnd;
@@ -179,6 +179,9 @@ class Path {
         let previousSegmentDistances = 0;
         let previousSegmentTimes = 0;
         for (let x = 0; x < this.waypoints.length-1; x ++) {
+            let accel = +this.waypoints[x].maxAcceleration;
+            let decel = +this.waypoints[x+1].maxDeceleration;
+
             if (time > (previousSegmentTimes + this.waypoints[x].timeAtDecelerationEnd)) {
                 previousSegmentDistances += this.waypoints[x].distanceFrom(this.waypoints[x+1]); // record distance elapsed
                 previousSegmentTimes += this.waypoints[x].timeAtDecelerationEnd;
@@ -196,13 +199,13 @@ class Path {
                 //alert("acceleratin");
 
                 // calculate, based on the given time, how far in the acceleration it is.
-                let distanceAccelerating = (this.waypoints[x].endingVelocity * timeIntoPath) + (1/2)*this.waypoints[x].maxAcceleration*Math.pow(timeIntoPath, 2);
+                let distanceAccelerating = (this.waypoints[x].endingVelocity * timeIntoPath) + (1/2)*accel*Math.pow(timeIntoPath, 2);
                 return previousSegmentDistances + distanceAccelerating;
             }
             else if (timeIntoPath < this.waypoints[x].timeAtCruiseEnd) {
                 //debug.innerText = "cruisin";
                 //alert("cruisin");
-                return previousSegmentDistances + this.waypoints[x].distanceToAccelerate + (this.waypoints[x].maxVelocity * (timeIntoPath - this.waypoints[x].timeAtAccelerationEnd));
+                return previousSegmentDistances + this.waypoints[x].distanceToAccelerate + (this.waypoints[x].maxPossibleVelocity * (timeIntoPath - this.waypoints[x].timeAtAccelerationEnd));
             }
             else {
                 // alert(this.waypoints[x].timeAtAccelerationEnd + this.waypoints[x].timeAtCruiseEnd);
@@ -211,7 +214,7 @@ class Path {
                 // alert("Deceleratin");
                 //debug.innerText = "deceleratin";
                 //alert(timeIntoDeceleration);
-                let distanceDecelerating = (this.waypoints[x].maxVelocity * timeIntoDeceleration) - (1/2)*this.waypoints[x].maxDeceleration*Math.pow(timeIntoDeceleration, 2);
+                let distanceDecelerating = (this.waypoints[x].maxPossibleVelocity * timeIntoDeceleration) - (1/2)*decel*Math.pow(timeIntoDeceleration, 2);
                 return previousSegmentDistances + this.waypoints[x].distanceToAccelerate + this.waypoints[x].distanceToCruise + distanceDecelerating;
             }
         }
@@ -357,18 +360,23 @@ class PathManager {
             newPath.waypoints.push(Waypoint.fromJson(waypointData));
         });
 
-        this.paths.push(newPath);
+        if (newPath.isFieldConstantsPath) {
+            this.setFieldConstantsPath(newPath);
+        }
+        else {
+            this.paths.push(newPath);
+        }
     }
 
     setFieldConstantsPath(path) {
+        path.isFieldConstantsPath = true;
         for (let x = 0; x < this.paths.length; x++) {
             if (this.paths[x].isFieldConstantsPath) {
-                path.isFieldConstantsPath = true;
                 this.paths[x] = path;
                 return;
             }
         }
-        console.error("No field constants path found to set.");
+        this.paths.push(path);
     }
 
 

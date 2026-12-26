@@ -14,17 +14,18 @@ label {
 
 input {
     background-color: rgb(34, 34, 34);
-    border: 1px solid white;
+    border: none;
+    /* border: 1px solid white; */
     color: white;
     border-radius: 3px;
-    padding: 1px;
+    padding: 2px;
     padding-left: 5px;
     font-size: 17px;
 }
 
 select {
     background-color: rgb(34, 34, 34);
-    border: 1px solid white;
+    border: none;
     color: white;
     border-radius: 3px;
     padding: 1px;

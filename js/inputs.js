@@ -461,6 +461,7 @@ loadFromRobotButton.addEventListener('click', async () => {
 });
 
 const uploadButton = document.getElementById('upload-btn');
+const uploadFieldConstantsButton = document.getElementById('upload-field-constants');
 
 // MARK: JSON
 uploadButton.addEventListener('click', async () => {
@@ -491,6 +492,37 @@ uploadButton.addEventListener('click', async () => {
             }
         } 
     } 
+    catch (error) {
+        alert("Error reading the JSON file. Make sure it is valid JSON format.");
+    }
+});
+
+uploadFieldConstantsButton.addEventListener('click', async () => {
+    try {
+        const jsonData = await window.electronAPI.selectAndReadJson();
+
+        if (jsonData) {
+            try {
+                const fieldConstantsPath = new Path("Field Constants");
+
+                fieldConstantsPath.waypoints = [];
+                jsonData.waypoints.forEach(element => {
+                    fieldConstantsPath.addWaypoint(Waypoint.fromJson(element));
+                });
+                pathManager.setFieldConstantsPath(fieldConstantsPath);
+                pathManager.linkEachWaypointToFieldWaypoint();
+                updatePathButtons();
+                sidebar.initializeSidebar();
+                sidebar.addEventListenersToSidebarInputs();
+                renderer.redrawEverything();
+                alert("Successfully loaded Field Constants JSON");
+            }
+            catch (error) {
+                alert("Some error");
+                alert(error);
+            }
+        }
+    }
     catch (error) {
         alert("Error reading the JSON file. Make sure it is valid JSON format.");
     }

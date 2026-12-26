@@ -114,7 +114,7 @@ class Renderer {
 
                 ctx.beginPath();
                 ctx.arc(x, y, 8, 0, 2 * Math.PI);
-                ctx.fillStyle = "white";
+                ctx.fillStyle = waypoint.fieldWaypointName ? "rgba(210, 255, 30, 1.0)" : "white";
                 ctx.fill();
 
                 if (waypoint.selected) {

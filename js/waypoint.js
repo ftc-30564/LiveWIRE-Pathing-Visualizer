@@ -19,6 +19,8 @@ class Waypoint {
         this.distanceToCruise = 0;
         this.distanceToDecelerate = 0;
 
+        this.maxPossibleVelocity = 0;
+
         this.selected = false;
         this.dropdownEnabled = false;
         this.sidebarElement = null;
@@ -102,6 +104,7 @@ class Waypoint {
         ret.headingStrategy = obj.headingStrategy;
         ret.trackedPointX = obj.trackedPointX;
         ret.trackedPointY = obj.trackedPointY;
+        ret.fieldWaypointName = obj.fieldWaypointName;
 
         return ret;
     }
